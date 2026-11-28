@@ -12,7 +12,9 @@ import {
   Clock,
   ArrowRight,
 } from 'lucide-react';
-import { ActivityEvent, LandlordProperty, TR_LOCATION_TREE } from '../types/kiracimkim';
+import { PropertyQuickForm } from './PropertyQuickForm';
+import { EMPTY_PROPERTY_DRAFT, propertyFromDraft, type PropertyDraft } from '../lib/propertyName';
+import { ActivityEvent, LandlordProperty } from '../types/kiracimkim';
 
 export interface AddPropertyPayload {
   nickname: string;
@@ -32,8 +34,6 @@ interface LandlordPropertyBarProps {
   onActivityAction: (event: ActivityEvent) => void;
   onNotify: (message: string) => void;
 }
-
-const PROVINCES = Object.keys(TR_LOCATION_TREE);
 
 export function LandlordPropertyBar({
   properties,
@@ -55,24 +55,16 @@ export function LandlordPropertyBar({
 
   const [activityMenuOpen, setActivityMenuOpen] = useState(false);
   const activityPopoverRef = useRef<HTMLDivElement | null>(null);
-  const [nickname, setNickname] = useState('');
-
-  const defaultProvince = PROVINCES[0];
-  const defaultDistrict =
-    Object.keys(TR_LOCATION_TREE[defaultProvince])[1] ??
-    Object.keys(TR_LOCATION_TREE[defaultProvince])[0];
-  const defaultNeighborhood = TR_LOCATION_TREE[defaultProvince][defaultDistrict][0];
-
-  const [province, setProvince] = useState(defaultProvince);
-  const [district, setDistrict] = useState(defaultDistrict);
-  const [neighborhood, setNeighborhood] = useState(defaultNeighborhood);
+  const [propertyDraft, setPropertyDraft] = useState<PropertyDraft>(EMPTY_PROPERTY_DRAFT);
 
   const [verificationMethod, setVerificationMethod] = useState<'document' | 'mutual_otp'>('document');
   const [verificationDocName, setVerificationDocName] = useState('');
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
-    if (modalOpen) setFormError('');
+    if (!modalOpen) return;
+    setFormError('');
+    setPropertyDraft(EMPTY_PROPERTY_DRAFT);
   }, [modalOpen]);
 
   const visibleActivities =
@@ -108,24 +100,6 @@ export function LandlordPropertyBar({
     };
   }, [activityMenuOpen]);
 
-  const districtsForProvince = Object.keys(TR_LOCATION_TREE[province] ?? {});
-  const neighborhoodsForDistrict = TR_LOCATION_TREE[province]?.[district] ?? [];
-
-  const handleProvinceChange = (nextProvince: string) => {
-    setProvince(nextProvince);
-    const nextDistricts = Object.keys(TR_LOCATION_TREE[nextProvince] ?? {});
-    const firstDistrict = nextDistricts[0] ?? '';
-    setDistrict(firstDistrict);
-    const firstNeighborhood = TR_LOCATION_TREE[nextProvince]?.[firstDistrict]?.[0] ?? '';
-    setNeighborhood(firstNeighborhood);
-  };
-
-  const handleDistrictChange = (nextDistrict: string) => {
-    setDistrict(nextDistrict);
-    const firstNeighborhood = TR_LOCATION_TREE[province]?.[nextDistrict]?.[0] ?? '';
-    setNeighborhood(firstNeighborhood);
-  };
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -137,12 +111,9 @@ export function LandlordPropertyBar({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!nickname.trim()) {
-      setFormError('Lütfen daire adını (takma adını) girin.');
-      return;
-    }
-    if (!province || !district || !neighborhood) {
-      setFormError('Lütfen İl, İlçe ve Mahalle seçimini tamamlayın.');
+    const created = propertyFromDraft(propertyDraft);
+    if (!created) {
+      setFormError('İlçe ve oda tipini seçin.');
       return;
     }
     if (verificationMethod === 'document' && !verificationDocName.trim()) {
@@ -152,17 +123,16 @@ export function LandlordPropertyBar({
       return;
     }
     setFormError('');
-    const officialLocation = `${district} / ${neighborhood}`;
 
     onAddProperty({
-      nickname: nickname.trim(),
-      officialLocation,
+      nickname: created.title,
+      officialLocation: created.location,
       verificationMethod,
       verificationDocName:
         verificationMethod === 'document' ? verificationDocName.trim() : undefined,
     });
 
-    setNickname('');
+    setPropertyDraft(EMPTY_PROPERTY_DRAFT);
     setVerificationDocName('');
     setVerificationMethod('document');
     setModalOpen(false);
@@ -365,102 +335,16 @@ export function LandlordPropertyBar({
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
-                  {/* Field 1: Private Landlord Nickname */}
-                  <div>
-                    <label
-                      htmlFor="prop-nickname"
-                      className="block text-xs font-semibold text-[#0B192C] mb-1.5"
-                    >
-                      Daire Adı (Sadece sizin panelinizde görünür)
-                    </label>
-                    <input
-                      id="prop-nickname"
-                      type="text"
-                      value={nickname}
-                      onChange={(e) => setNickname(e.target.value)}
-                      placeholder="Örn: Köşebaşı Daire 2+1"
-                      className="w-full min-h-[46px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#0B192C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                  </div>
+                  <PropertyQuickForm
+                    idPrefix="new-property"
+                    value={propertyDraft}
+                    onChange={(next) => {
+                      setPropertyDraft(next);
+                      setFormError('');
+                    }}
+                  />
 
-                  {/* Field 2: Official Cascading Dropdowns (İl / İlçe / Mahalle) */}
-                  <div>
-                    <span className="block text-xs font-semibold text-[#0B192C] mb-1.5">
-                      Resmi İl / İlçe / Mahalle (Kiracı karnesinde ve kayıtlarda görünür)
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      {/* İl */}
-                      <div className="relative">
-                        <label htmlFor="prop-province" className="sr-only">
-                          İl
-                        </label>
-                        <select
-                          id="prop-province"
-                          value={province}
-                          onChange={(e) => handleProvinceChange(e.target.value)}
-                          className="w-full min-h-[46px] pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-[#0B192C] appearance-none cursor-pointer focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                        >
-                          {PROVINCES.map((prov) => (
-                            <option key={prov} value={prov}>
-                              {prov}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                      </div>
-
-                      {/* İlçe */}
-                      <div className="relative">
-                        <label htmlFor="prop-district" className="sr-only">
-                          İlçe
-                        </label>
-                        <select
-                          id="prop-district"
-                          value={district}
-                          onChange={(e) => handleDistrictChange(e.target.value)}
-                          className="w-full min-h-[46px] pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-[#0B192C] appearance-none cursor-pointer focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                        >
-                          {districtsForProvince.map((dist) => (
-                            <option key={dist} value={dist}>
-                              {dist}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                      </div>
-
-                      {/* Mahalle */}
-                      <div className="relative">
-                        <label htmlFor="prop-neighborhood" className="sr-only">
-                          Mahalle
-                        </label>
-                        <select
-                          id="prop-neighborhood"
-                          value={neighborhood}
-                          onChange={(e) => setNeighborhood(e.target.value)}
-                          className="w-full min-h-[46px] pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-[#0B192C] appearance-none cursor-pointer focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                        >
-                          {neighborhoodsForDistrict.map((neigh) => (
-                            <option key={neigh} value={neigh}>
-                              {neigh}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Field 3: Ownership / Authority Verification */}
+                  {/* Ownership / Authority Verification */}
                   <div>
                     <span className="block text-xs font-semibold text-[#0B192C] mb-2">
                       Mülkiyet / Yetki Doğrulama

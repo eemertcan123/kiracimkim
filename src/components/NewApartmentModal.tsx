@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { PropertyQuickForm } from './PropertyQuickForm';
+import { EMPTY_PROPERTY_DRAFT, propertyFromDraft, type PropertyDraft } from '../lib/propertyName';
 
 interface NewApartmentModalProps {
   open: boolean;
@@ -8,8 +10,7 @@ interface NewApartmentModalProps {
 }
 
 export function NewApartmentModal({ open, onClose, onSave }: NewApartmentModalProps) {
-  const [title, setTitle] = useState('');
-  const [district, setDistrict] = useState('');
+  const [draft, setDraft] = useState<PropertyDraft>(EMPTY_PROPERTY_DRAFT);
   const [errorMsg, setErrorMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -23,20 +24,16 @@ export function NewApartmentModal({ open, onClose, onSave }: NewApartmentModalPr
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!title.trim()) {
-      setErrorMsg('Lütfen daire başlığını girin.');
-      return;
-    }
-    if (!district.trim()) {
-      setErrorMsg('Lütfen ilçe ve mahalle bilgisini girin.');
+    const created = propertyFromDraft(draft);
+    if (!created) {
+      setErrorMsg('İlçe ve oda tipini seçin.');
       return;
     }
     setErrorMsg('');
     setSaving(true);
     try {
-      await onSave(title.trim(), district.trim());
-      setTitle('');
-      setDistrict('');
+      await onSave(created.title, created.location);
+      setDraft(EMPTY_PROPERTY_DRAFT);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Daire kaydedilemedi.');
     } finally {
@@ -51,7 +48,7 @@ export function NewApartmentModal({ open, onClose, onSave }: NewApartmentModalPr
       aria-modal="true"
       aria-labelledby="new-apartment-title"
     >
-      <div className="w-full max-w-lg bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xl my-auto flex flex-col">
+      <div className="w-full max-w-lg bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xl my-auto flex flex-col max-h-[calc(100dvh-2rem)]">
         <div className="bg-[#0B192C] text-white px-6 py-4 flex items-center justify-between shrink-0">
           <div>
             <p className="text-xs text-emerald-400 font-medium">Ev Sahibi Paneli</p>
@@ -69,34 +66,16 @@ export function NewApartmentModal({ open, onClose, onSave }: NewApartmentModalPr
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          <div>
-            <label htmlFor="apartment-title" className="block text-xs font-semibold text-[#0B192C] mb-1.5">
-              Daire Başlığı
-            </label>
-            <input
-              id="apartment-title"
-              type="text"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Kadıköy 2+1 Daire"
-              className="w-full min-h-[46px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#0B192C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="apartment-district" className="block text-xs font-semibold text-[#0B192C] mb-1.5">
-              İlçe / Mahalle
-            </label>
-            <input
-              id="apartment-district"
-              type="text"
-              value={district}
-              onChange={(event) => setDistrict(event.target.value)}
-              placeholder="Moda, Kadıköy"
-              className="w-full min-h-[46px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#0B192C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
+          <PropertyQuickForm
+            idPrefix="apartment"
+            value={draft}
+            disabled={saving}
+            onChange={(next) => {
+              setDraft(next);
+              setErrorMsg('');
+            }}
+          />
 
           {errorMsg && (
             <p

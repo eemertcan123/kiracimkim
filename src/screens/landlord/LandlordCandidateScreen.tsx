@@ -5,13 +5,16 @@ import {
   ShieldCheck,
   AlertCircle,
   X,
-  ChevronDown,
+  Plus,
   Info,
   Copy,
   Share2,
   Clock,
 } from 'lucide-react';
 import { PhoneField } from '../../components/PhoneContact';
+import { PropertyQuickForm } from '../../components/PropertyQuickForm';
+import { SavedPropertyPicker } from '../../components/SavedPropertyPicker';
+import { EMPTY_PROPERTY_DRAFT, propertyFromDraft, type PropertyDraft } from '../../lib/propertyName';
 import {
   findProfileByShareCode,
   fetchProfile,
@@ -131,8 +134,7 @@ export function LandlordCandidateScreen({
   const [inviteCandidateModalOpen, setInviteCandidateModalOpen] = useState(false);
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteMode, setInviteMode] = useState<'existing' | 'new'>('existing');
-  const [newPropertyTitle, setNewPropertyTitle] = useState('');
-  const [newPropertyDistrict, setNewPropertyDistrict] = useState('');
+  const [propertyDraft, setPropertyDraft] = useState<PropertyDraft>(EMPTY_PROPERTY_DRAFT);
   const [invitePropertyId, setInvitePropertyId] = useState('');
   const [candidateInviteError, setCandidateInviteError] = useState('');
   const [tenantRental, setTenantRental] = useState<LandlordTenantRental | null>(null);
@@ -357,14 +359,9 @@ export function LandlordCandidateScreen({
   const handleOpenCandidateInviteModal = () => {
     if (!selectedCandidate) return;
     const eligibleProperties = ownedProperties.filter((property) => !propertyInviteRestriction(property));
-    const chosenId =
-      eligibleProperties.find((property) => property.id === selectedPropertyId)?.id ??
-      eligibleProperties[0]?.id ??
-      '';
-    setInvitePropertyId(chosenId);
+    setInvitePropertyId(eligibleProperties.length === 1 ? eligibleProperties[0].id : '');
     setInviteMode(hasOwnedProperties ? 'existing' : 'new');
-    setNewPropertyTitle('');
-    setNewPropertyDistrict('');
+    setPropertyDraft(EMPTY_PROPERTY_DRAFT);
     setCandidateInviteError('');
     setLandlordPhoneDraft('');
     setInviteCandidateModalOpen(true);
@@ -376,10 +373,9 @@ export function LandlordCandidateScreen({
     event.preventDefault();
     if (!selectedCandidate || inviteSending) return;
 
-    const title = newPropertyTitle.trim();
-    const district = newPropertyDistrict.trim();
-    if (useNewProperty && (!title || !district)) {
-      setCandidateInviteError('Mülk adını ve konumunu girin.');
+    const created = useNewProperty ? propertyFromDraft(propertyDraft) : null;
+    if (useNewProperty && !created) {
+      setCandidateInviteError('İlçe ve oda tipini seçin.');
       return;
     }
     if (!useNewProperty && !canInviteToSelectedProperty) {
@@ -396,7 +392,7 @@ export function LandlordCandidateScreen({
     setInviteSending(true);
     setCandidateInviteError('');
     try {
-      const propertyId = useNewProperty ? await onCreateProperty(title, district) : invitePropertyId;
+      const propertyId = useNewProperty && created ? await onCreateProperty(created.title, created.location) : invitePropertyId;
       const inviteCode = await onSendRentalInvite(
         propertyId,
         selectedCandidate.code,
@@ -796,105 +792,48 @@ export function LandlordCandidateScreen({
                   Kiracıyı hangi dairenize davet etmek istiyorsunuz?
                 </legend>
                 {hasOwnedProperties && (
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
-                    {([
-                      ['existing', 'Kayıtlı Mülklerimden Seç'],
-                      ['new', 'Yeni Mülk Ekle'],
-                    ] as const).map(([mode, label]) => (
-                      <label key={mode} className="min-w-0">
-                        <input
-                          type="radio"
-                          name="invite-property-mode"
-                          value={mode}
-                          checked={inviteMode === mode}
-                          onChange={() => {
-                            setInviteMode(mode);
-                            setCandidateInviteError('');
-                          }}
-                          className="peer sr-only"
-                        />
-                        <span className="flex min-h-[44px] items-center justify-center rounded-lg px-2 py-1 text-center text-xs font-semibold text-slate-600 cursor-pointer peer-checked:bg-white peer-checked:text-[#0B192C] peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600">
-                          {label}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-
-                {!useNewProperty ? (
-                  <div className="relative">
-                    <label htmlFor="candidate-invite-property" className="sr-only">
-                      Kayıtlı mülk
-                    </label>
-                    <select
-                      id="candidate-invite-property"
-                      value={canInviteToSelectedProperty ? invitePropertyId : ''}
-                      onChange={(e) => {
-                        setInvitePropertyId(e.target.value);
+                  <>
+                    <SavedPropertyPicker
+                      properties={ownedProperties}
+                      selectedId={inviteMode === 'existing' ? invitePropertyId : ''}
+                      disabled={inviteSending}
+                      onSelect={(id) => {
+                        setInviteMode('existing');
+                        setInvitePropertyId(id);
                         setCandidateInviteError('');
                       }}
-                      className="w-full min-h-[46px] pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-semibold text-[#0B192C] appearance-none cursor-pointer focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    >
-                      <option value="" disabled>
-                        Mülk seçin
-                      </option>
-                      {ownedProperties.map((property) => {
-                        const restriction = propertyInviteRestriction(property);
-                        return (
-                          <option key={property.id} value={property.id} disabled={Boolean(restriction)}>
-                            {property.nickname} ({property.officialLocation}){restriction && ` · ${restriction}`}
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <ChevronDown
-                      className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
                     />
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div>
-                      <label
-                        htmlFor="invite-new-title"
-                        className="block text-xs font-semibold text-[#0B192C] mb-1.5"
-                      >
-                        Mülk / Daire Adı
-                      </label>
-                      <input
-                        id="invite-new-title"
-                        type="text"
-                        required
-                        value={newPropertyTitle}
-                        onChange={(e) => {
-                          setNewPropertyTitle(e.target.value);
-                          setCandidateInviteError('');
-                        }}
-                        placeholder="Örn. Moda Sahil Dairesi 2+1"
-                        className="w-full min-h-[46px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-[#0B192C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="invite-new-district"
-                        className="block text-xs font-semibold text-[#0B192C] mb-1.5"
-                      >
-                        Mülk Konumu
-                      </label>
-                      <input
-                        id="invite-new-district"
-                        type="text"
-                        required
-                        value={newPropertyDistrict}
-                        onChange={(e) => {
-                          setNewPropertyDistrict(e.target.value);
-                          setCandidateInviteError('');
-                        }}
-                        placeholder="Örn. Kadıköy / Caferağa Mah."
-                        className="w-full min-h-[46px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-[#0B192C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
-                  </div>
+                    <button
+                      type="button"
+                      disabled={inviteSending}
+                      aria-pressed={inviteMode === 'new'}
+                      onClick={() => {
+                        setInviteMode('new');
+                        setInvitePropertyId('');
+                        setCandidateInviteError('');
+                      }}
+                      className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border px-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                        inviteMode === 'new'
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                          : 'border-dashed border-slate-300 bg-white text-[#0B192C] hover:border-emerald-400 hover:bg-emerald-50'
+                      }`}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Yeni mülk ekle
+                    </button>
+                  </>
+                )}
+
+                {useNewProperty && (
+                  <PropertyQuickForm
+                    idPrefix="invite-new"
+                    value={propertyDraft}
+                    disabled={inviteSending}
+                    onChange={(next) => {
+                      setPropertyDraft(next);
+                      setCandidateInviteError('');
+                    }}
+                  />
                 )}
                 {landlordNeedsPhone && (
                   <PhoneField
@@ -934,10 +873,19 @@ export function LandlordCandidateScreen({
               <div className="flex gap-2.5 pt-1">
                 <button
                   type="submit"
-                  disabled={inviteSending || (!useNewProperty && !canInviteToSelectedProperty)}
+                  disabled={
+                    inviteSending ||
+                    (useNewProperty ? !propertyFromDraft(propertyDraft) : !canInviteToSelectedProperty)
+                  }
                   className="flex-1 min-h-[46px] px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70 text-white font-semibold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  {inviteSending ? 'Kod oluşturuluyor…' : 'Davet Kodu Oluştur'}
+                  {inviteSending
+                    ? useNewProperty
+                      ? 'Kaydediliyor…'
+                      : 'Kod oluşturuluyor…'
+                    : useNewProperty
+                      ? 'Kaydet & Davet Gönder'
+                      : 'Davet Kodu Oluştur'}
                 </button>
                 <button
                   type="button"
