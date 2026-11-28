@@ -68,9 +68,10 @@ export function PhoneField({
 interface ContactActionsProps {
   phone: string;
   tone?: 'light' | 'dark';
+  layout?: 'inline' | 'stacked';
 }
 
-export function ContactActions({ phone, tone = 'light' }: ContactActionsProps) {
+export function ContactActions({ phone, tone = 'light', layout = 'inline' }: ContactActionsProps) {
   const parsed = parseTurkishMobile(phone);
   const call = telHref(phone);
   const whatsapp = whatsappHref(phone);
@@ -88,27 +89,43 @@ export function ContactActions({ phone, tone = 'light' }: ContactActionsProps) {
       ? 'border-emerald-300/40 bg-emerald-400/15 text-emerald-50 hover:bg-emerald-400/25'
       : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100';
 
+  const numberClass = `font-mono-tabular text-sm font-semibold ${tone === 'dark' ? 'text-white' : 'text-[#0B192C]'}`;
+  const callLink = (
+    <a href={call} className={`${linkClass} ${callClass} ${layout === 'stacked' ? 'w-full' : ''}`} aria-label={`${display} numarasını ara`}>
+      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+      Ara
+    </a>
+  );
+  const whatsappLink = (
+    <a
+      href={whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${linkClass} ${whatsappClass} ${layout === 'stacked' ? 'w-full' : ''}`}
+      aria-label={`${display} numarasına WhatsApp mesajı gönder`}
+    >
+      <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+      WhatsApp
+    </a>
+  );
+
+  if (layout === 'stacked') {
+    return (
+      <div>
+        <p className={numberClass}>{display}</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {callLink}
+          {whatsappLink}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span
-        className={`font-mono-tabular text-sm font-semibold ${tone === 'dark' ? 'text-white' : 'text-[#0B192C]'}`}
-      >
-        {display}
-      </span>
-      <a href={call} className={`${linkClass} ${callClass}`} aria-label={`${display} numarasını ara`}>
-        <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Ara
-      </a>
-      <a
-        href={whatsapp}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${linkClass} ${whatsappClass}`}
-        aria-label={`${display} numarasına WhatsApp mesajı gönder`}
-      >
-        <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        WhatsApp
-      </a>
+      <span className={numberClass}>{display}</span>
+      {callLink}
+      {whatsappLink}
     </div>
   );
 }

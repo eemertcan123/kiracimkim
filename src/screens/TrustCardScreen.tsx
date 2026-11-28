@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Camera, CheckCircle2, CircleHelp, Clock, Copy, Info, KeyRound, Landmark, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { ContactActions, PhoneField } from '../components/PhoneContact';
 import { ensureProfileShareCode, type PendingMatch, type TenantHistory } from '../lib/account';
+import { formatMatchPropertyLabel } from '../lib/matchPropertyLabel';
 import { formatTurkishMobileDisplay, parseTurkishMobile } from '../lib/phone';
 import { supabase } from '../lib/supabase';
 import type { LandlordProperty, UserSession } from '../types/kiracimkim';
@@ -332,11 +333,16 @@ export function TrustCardScreen({
 
   if (showMatchComplete && activeRental) {
     const landlordName = activeRental.reference?.landlordName || 'Ev Sahibi';
-    const propertyLabel = [activeRental.nickname, activeRental.officialLocation].filter(Boolean).join(' · ');
+    const propertyLabel = formatMatchPropertyLabel(activeRental.nickname, activeRental.officialLocation);
     const notes = [
-      'Teslim tutanağı zorunlu bir evrak değildir. Yaklaşık 2 dakikalık bu kayıt depozitonuzu ve haklarınızı korur.',
-      'Tutanağı hemen şimdi doldurabilirsiniz.',
-      'İsterseniz daha sonra Teslim Tutanağı sekmesinden de doldurabilirsiniz.',
+      {
+        lead: 'Depozitonuzu korur:',
+        body: 'Eve girerken mevcut kusurları fotoğraflayın, çıkarken kesinti yaşamayın (2 dk sürer).',
+      },
+      {
+        lead: 'İstediğiniz zaman:',
+        body: 'Şu an evde değilseniz daha sonra Teslim Tutanağı sekmesinden doldurabilirsiniz.',
+      },
     ];
     return (
       <section className="mx-auto max-w-lg px-4 py-5 sm:px-6 sm:py-8">
@@ -356,16 +362,18 @@ export function TrustCardScreen({
             <p className="mt-1 text-sm font-semibold text-[#0B192C]">{landlordName}</p>
             {activeRental.landlordPhone ? (
               <div className="mt-2">
-                <ContactActions phone={activeRental.landlordPhone} />
+                <ContactActions phone={activeRental.landlordPhone} layout="stacked" />
               </div>
             ) : null}
           </div>
 
           <ul className="mt-4 space-y-2.5">
             {notes.map((note) => (
-              <li key={note} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700">
+              <li key={note.lead} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700">
                 <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
-                <span>{note}</span>
+                <span>
+                  <strong className="font-semibold text-[#0B192C]">{note.lead}</strong> {note.body}
+                </span>
               </li>
             ))}
           </ul>
