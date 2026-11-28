@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Camera, CircleHelp, Clock, Copy, KeyRound, Landmark, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Camera, CircleHelp, Clock, Copy, Info, KeyRound, Landmark, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { ContactActions, PhoneField } from '../components/PhoneContact';
 import { ensureProfileShareCode, type PendingMatch, type TenantHistory } from '../lib/account';
 import { formatTurkishMobileDisplay, parseTurkishMobile } from '../lib/phone';
@@ -243,10 +243,10 @@ export function TrustCardScreen({
     if (inviteCode.length === 6) onSubmitInviteCode(inviteCode, parsed.value.national);
   };
 
-  const inviteForm = (primary: boolean) => (
+  const inviteForm = (
     <form onSubmit={submitInvite} className="max-w-lg space-y-3">
       <PhoneField
-        id={primary ? 'tenant-dashboard-phone' : 'tenant-dashboard-phone-alt'}
+        id="tenant-dashboard-phone"
         value={contactPhone}
         onChange={(value) => {
           setContactPhone(value);
@@ -260,12 +260,12 @@ export function TrustCardScreen({
         }
       />
       <div>
-        <label htmlFor={primary ? 'tenant-dashboard-invite' : 'tenant-dashboard-invite-alt'} className="block text-sm font-semibold">
+        <label htmlFor="tenant-dashboard-invite" className="block text-sm font-semibold">
           Ev sahibinizin verdiği 6 haneli davet kodu
         </label>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input
-            id={primary ? 'tenant-dashboard-invite' : 'tenant-dashboard-invite-alt'}
+            id="tenant-dashboard-invite"
             type="text"
             inputMode="numeric"
             maxLength={6}
@@ -273,7 +273,7 @@ export function TrustCardScreen({
             onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
             className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 text-center text-base font-mono-tabular tracking-[0.25em] text-[#0B192C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-32"
           />
-          <button type="submit" disabled={inviteCode.length !== 6} className={primary ? primaryButton : secondaryButton}>
+          <button type="submit" disabled={inviteCode.length !== 6} className={primaryButton}>
             Daveti kabul et
           </button>
         </div>
@@ -366,7 +366,7 @@ export function TrustCardScreen({
           </div>
 
           {action.kind === 'share' && shareControls(true)}
-          {action.kind === 'invite' && inviteForm(true)}
+          {action.kind === 'invite' && inviteForm}
           {action.kind === 'handover' && (
             <button type="button" className={primaryButton} onClick={() => onNavigate('handover')}>
               Teslim tutanağına git <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -403,10 +403,10 @@ export function TrustCardScreen({
         )}
 
         {action.kind === 'share' && (
-          <details className="mt-3 border-t border-emerald-200/80 pt-1 open:pb-2">
-            <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-emerald-800">Ev sahibinden davet kodu aldım</summary>
-            {inviteForm(false)}
-          </details>
+          <p className="mt-3 flex items-start gap-2 border-t border-emerald-200/70 pt-3 text-xs leading-relaxed text-slate-600">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+            <span>Kodu paylaştıktan sonra ev sahibinizin göndereceği kiracılık daveti bu ekranda otomatik olarak görünür</span>
+          </p>
         )}
       </section>
       <button
