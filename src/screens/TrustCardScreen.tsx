@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Camera, CircleHelp, Clock, Copy, Info, KeyRound, Landmark, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Camera, CheckCircle2, CircleHelp, Clock, Copy, Info, KeyRound, Landmark, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { ContactActions, PhoneField } from '../components/PhoneContact';
 import { ensureProfileShareCode, type PendingMatch, type TenantHistory } from '../lib/account';
 import { formatTurkishMobileDisplay, parseTurkishMobile } from '../lib/phone';
@@ -19,6 +19,8 @@ interface TrustCardScreenProps {
   onOpenGuide: () => void;
   onRefreshInvites: () => Promise<void> | void;
   transparencyPledged?: boolean;
+  showMatchComplete?: boolean;
+  onDeferHandover?: () => void;
 }
 
 const primaryButton =
@@ -82,14 +84,12 @@ function getDashboardAction(
       } as const;
     }
 
-    if (rental.tenantSubmitted === false && !rental.checklist.sealed) {
-      return {
-        kind: 'handover',
-        icon: Camera,
-        title: 'Teslim tutanağını hazırlayın',
-        description: 'Evin durumunu kayda almak için oda fotoğraflarını, sayaç bilgilerini ve anahtar adedini ekleyin.',
-      } as const;
-    }
+    return {
+      kind: 'handover',
+      icon: Camera,
+      title: 'Teslim tutanağınız bekliyor',
+      description: 'Eşleşmeniz tamam. Tutanağı şimdi veya daha sonra Teslim Tutanağı sekmesinden doldurabilirsiniz.',
+    } as const;
   }
 
   return {
@@ -119,6 +119,8 @@ export function TrustCardScreen({
   onOpenGuide,
   onRefreshInvites,
   transparencyPledged = false,
+  showMatchComplete = false,
+  onDeferHandover,
 }: TrustCardScreenProps) {
   const [copied, setCopied] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
@@ -328,6 +330,68 @@ export function TrustCardScreen({
     </div>
   );
 
+  if (showMatchComplete && activeRental) {
+    const landlordName = activeRental.reference?.landlordName || 'Ev Sahibi';
+    const propertyLabel = [activeRental.nickname, activeRental.officialLocation].filter(Boolean).join(' · ');
+    const notes = [
+      'Teslim tutanağı zorunlu bir evrak değildir. Yaklaşık 2 dakikalık bu kayıt depozitonuzu ve haklarınızı korur.',
+      'Tutanağı hemen şimdi doldurabilirsiniz.',
+      'İsterseniz daha sonra Teslim Tutanağı sekmesinden de doldurabilirsiniz.',
+    ];
+    return (
+      <section className="mx-auto max-w-lg px-4 py-5 sm:px-6 sm:py-8">
+        <article className="rounded-3xl border border-emerald-200 bg-gradient-to-b from-emerald-50 via-white to-teal-50/60 p-4 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="shrink-0 rounded-2xl bg-emerald-100 p-2.5 text-emerald-700">
+              <CheckCircle2 className="size-6" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-[#0B192C]">Eşleşmeniz Tamamlandı!</h1>
+              <p className="mt-1 break-words text-sm font-semibold text-emerald-800">{propertyLabel}</p>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-emerald-100 bg-white p-3.5">
+            <p className="text-xs font-semibold tracking-wide text-emerald-800">Ev sahibi</p>
+            <p className="mt-1 text-sm font-semibold text-[#0B192C]">{landlordName}</p>
+            {activeRental.landlordPhone ? (
+              <div className="mt-2">
+                <ContactActions phone={activeRental.landlordPhone} />
+              </div>
+            ) : null}
+          </div>
+
+          <ul className="mt-4 space-y-2.5">
+            {notes.map((note) => (
+              <li key={note} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span>{note}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('handover')}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            >
+              Tutanağı Doldurmaya Başla
+              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDeferHandover?.()}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-[#0B192C] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            >
+              Daha Sonra Doldur
+            </button>
+          </div>
+        </article>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-5xl space-y-4 px-4 py-5 sm:px-6 sm:py-8">
       <section aria-labelledby="tenant-next-action" className="relative rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-4 text-slate-900 shadow-sm sm:px-6 sm:py-5">
@@ -369,7 +433,7 @@ export function TrustCardScreen({
           {action.kind === 'invite' && inviteForm}
           {action.kind === 'handover' && (
             <button type="button" className={primaryButton} onClick={() => onNavigate('handover')}>
-              Teslim tutanağına git <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              Tutanağı doldurmaya başla <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </button>
           )}
           {(action.kind === 'review' || action.kind === 'objection') && (

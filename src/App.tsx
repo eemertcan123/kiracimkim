@@ -138,6 +138,7 @@ export default function App() {
   const [tenantMatchDismissed, setTenantMatchDismissed] = useState(false);
   const [transparentEntryPledged, setTransparentEntryPledged] = useState(false);
   const [pledgePrompt, setPledgePrompt] = useState<{ code: string; phone: string } | null>(null);
+  const [matchJustCompleted, setMatchJustCompleted] = useState(false);
   const [pledgeSaving, setPledgeSaving] = useState(false);
   const [tenantHistory, setTenantHistory] = useState<TenantHistory | null>(null);
   const [tenantHistoryRefreshFailed, setTenantHistoryRefreshFailed] = useState(false);
@@ -175,6 +176,7 @@ export default function App() {
     setTenantFirstName(undefined);
     setAddPropertyModalOpen(false);
     setNewApartmentOpen(false);
+    setMatchJustCompleted(false);
     announcedHandoverRef.current.clear();
   }, []);
 
@@ -400,7 +402,10 @@ export default function App() {
       }
       return;
     }
-    if (screen !== 'trust-card') setTenantGuideReopened(false);
+    if (screen !== 'trust-card') {
+      setTenantGuideReopened(false);
+      setMatchJustCompleted(false);
+    }
     setActiveScreen(screen);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -599,8 +604,8 @@ export default function App() {
       })
       .then(() => applyWorkspace(userId, false))
       .then(() => {
-        setActiveScreen('handover');
-        showToast('Davet Onaylandı! Şimdi daire teslim tutanağını oluşturabilirsiniz.');
+        setMatchJustCompleted(true);
+        setActiveScreen('trust-card');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       })
       .catch((error: unknown) => {
@@ -1234,6 +1239,11 @@ export default function App() {
               onOpenGuide={openTenantGuide}
               onRefreshInvites={refreshTenantInvites}
               transparencyPledged={transparentEntryPledged}
+              showMatchComplete={matchJustCompleted && tenantProperty.tenantSubmitted !== true}
+              onDeferHandover={() => {
+                setMatchJustCompleted(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
           </div>
         )}
