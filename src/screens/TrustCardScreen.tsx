@@ -22,10 +22,13 @@ interface TrustCardScreenProps {
 }
 
 const primaryButton =
-  'inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white transition-all duration-300 hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:opacity-50 sm:w-auto';
+  'inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white transition-all duration-300 hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 active:scale-95 disabled:opacity-50 sm:w-auto';
 
 const secondaryButton =
   'inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-current/30 px-3.5 py-2 text-sm font-semibold transition-all duration-300 hover:bg-current/5 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 disabled:opacity-50 sm:w-auto';
+
+const copyShareButton =
+  'inline-flex min-h-[44px] w-auto shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-all duration-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:scale-95 disabled:opacity-50';
 
 const currency = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
 
@@ -250,7 +253,6 @@ export function TrustCardScreen({
           setPhoneError('');
         }}
         error={phoneError}
-        tone="onDark"
         hint={
           session.phone
             ? 'Profilinizde kayıtlı numara. Daveti kabul ederken kaydedilir.'
@@ -282,8 +284,8 @@ export function TrustCardScreen({
   const shareControls = (primary: boolean) => (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
       <div className="w-full sm:w-auto">
-        <p className="mb-1 text-xs font-semibold">Ev sahibiyle paylaşılacak kod</p>
-        <span className="flex min-h-[44px] w-full select-all items-center justify-center gap-2 break-all rounded-xl border border-emerald-200 bg-emerald-50 px-3 font-mono-tabular font-bold text-emerald-800 sm:inline-flex sm:w-auto sm:justify-start">
+        <p className="mb-1 text-xs font-semibold text-slate-600">Ev sahibiyle paylaşılacak kod</p>
+        <span className="flex min-h-[44px] w-full select-all items-center justify-center gap-2 break-all rounded-xl border border-emerald-200 bg-white px-3 font-mono-tabular font-bold text-emerald-900 sm:inline-flex sm:w-auto sm:justify-start">
           {primary && activeShareCode && (
             <span className="size-2 shrink-0 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
           )}
@@ -306,7 +308,7 @@ export function TrustCardScreen({
           type="button"
           disabled={!activeShareCode}
           onClick={() => void copyShareCode()}
-          className={`${secondaryButton} w-auto! shrink-0 whitespace-nowrap`}
+          className={copyShareButton}
         >
           <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span aria-live="polite">{copied ? 'Kopyalandı' : 'Kopyala'}</span>
@@ -328,7 +330,7 @@ export function TrustCardScreen({
 
   return (
     <section className="mx-auto max-w-5xl space-y-4 px-4 py-5 sm:px-6 sm:py-8">
-      <section aria-labelledby="tenant-next-action" className="relative rounded-3xl bg-[#0B192C] p-4 text-white shadow-sm sm:px-6 sm:py-5">
+      <section aria-labelledby="tenant-next-action" className="relative rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-4 text-slate-900 shadow-sm sm:px-6 sm:py-5">
         {!hasActiveRental && (
           <button
             type="button"
@@ -336,29 +338,29 @@ export function TrustCardScreen({
             disabled={checkingInvites}
             aria-label="Davetleri kontrol et"
             title="Davetleri kontrol et"
-            className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 disabled:opacity-60"
+            className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-emerald-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60"
           >
             <RefreshCw className={`size-4 ${checkingInvites ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         )}
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className={`flex min-w-0 items-start gap-3 ${hasActiveRental ? '' : 'pr-10 sm:pr-0'}`}>
-            <span className="shrink-0 rounded-xl bg-emerald-400/15 p-2 text-emerald-300">
+            <span className="shrink-0 rounded-xl bg-emerald-100 p-2 text-emerald-700">
               <ActionIcon className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 id="tenant-next-action" className="break-words text-lg font-bold sm:text-xl">{action.title}</h1>
-              <p className="mt-1 break-words text-sm leading-relaxed text-slate-200">
+              <h1 id="tenant-next-action" className="break-words text-lg font-bold text-slate-900 sm:text-xl">{action.title}</h1>
+              <p className="mt-1 break-words text-sm leading-relaxed text-slate-600">
                 {action.kind === 'invite' ? (
                   <>
-                    <strong className="font-semibold text-white">{action.propertyTitle}</strong>{' '}
-                    <strong className="font-semibold text-emerald-200">({action.officialLocation})</strong>{' '}
+                    <strong className="font-semibold text-slate-900">{action.propertyTitle}</strong>{' '}
+                    <strong className="font-semibold text-emerald-800">({action.officialLocation})</strong>{' '}
                     mülkü için kiracılık daveti aldınız. Ev sahibinizin ilettiği 6 haneli kodu girerek eşleşmeyi tamamlayabilir ve teslim tutanağını başlatabilirsiniz.
                   </>
                 ) : action.description}
               </p>
               {activeRental && (
-                <p className="mt-1 break-words text-xs text-emerald-200">Aktif kiralama · {activeRental.nickname}</p>
+                <p className="mt-1 break-words text-xs text-emerald-800">Aktif kiralama · {activeRental.nickname}</p>
               )}
             </div>
           </div>
@@ -383,17 +385,17 @@ export function TrustCardScreen({
         </div>
 
         {hasActiveRental && activeRental && (
-          <div className="mt-4 border-t border-white/15 pt-4">
-            <p className="text-xs font-semibold tracking-wide text-emerald-200">Ev sahibi iletişimi</p>
-            <p className="mt-1 text-sm font-semibold text-white">
+          <div className="mt-4 border-t border-emerald-200/80 pt-4">
+            <p className="text-xs font-semibold tracking-wide text-emerald-800">Ev sahibi iletişimi</p>
+            <p className="mt-1 text-sm font-semibold text-slate-900">
               {activeRental.reference?.landlordName || 'Ev Sahibi'}
             </p>
             {activeRental.landlordPhone ? (
               <div className="mt-2">
-                <ContactActions phone={activeRental.landlordPhone} tone="dark" />
+                <ContactActions phone={activeRental.landlordPhone} />
               </div>
             ) : (
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
                 Ev sahibinin telefonu henüz kayıtlı değil.
               </p>
             )}
@@ -401,8 +403,8 @@ export function TrustCardScreen({
         )}
 
         {action.kind === 'share' && (
-          <details className="mt-3 border-t border-white/20 pt-1 open:pb-2">
-            <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-emerald-200">Ev sahibinden davet kodu aldım</summary>
+          <details className="mt-3 border-t border-emerald-200/80 pt-1 open:pb-2">
+            <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-emerald-800">Ev sahibinden davet kodu aldım</summary>
             {inviteForm(false)}
           </details>
         )}
